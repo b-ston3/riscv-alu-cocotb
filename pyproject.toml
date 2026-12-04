@@ -1,0 +1,25 @@
+[project]
+name = "riscv-alu-cocotb"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Ben Steinle", email = "ben.steinle2004@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+riscv-alu-cocotb = "riscv_alu_cocotb:main"
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["tb"]
+testpaths = ["tb"]
+
+[dependency-groups]
+dev = [
+    "cocotb>=2.1.0",
+    "pytest>=9.2.0",
+]
