@@ -57,5 +57,4 @@ module riscv_alu
 
   assign zero_o = (result_o == '0);
   assign negative_o = result_o[XLEN-1];
-
 endmodule
