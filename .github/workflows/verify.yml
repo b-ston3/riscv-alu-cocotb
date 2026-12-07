@@ -9,38 +9,48 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.14"]
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
       - name: Install Verilator, Yosys & sv2v
+        env:
+          SV2V_VERSION: v0.0.13
+          SV2V_SHA256: 552799a1d76cd177b9b4cc63a3e77823a3d2a6eb4ec006569288abeff28e1ff8
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends verilator yosys unzip
-          curl -fsSL https://github.com/zachjs/sv2v/releases/latest/download/sv2v-Linux.zip -o sv2v.zip
+          curl -fsSL "https://github.com/zachjs/sv2v/releases/download/${SV2V_VERSION}/sv2v-Linux.zip" -o sv2v.zip
+          echo "${SV2V_SHA256}  sv2v.zip" | sha256sum --check
           unzip -q sv2v.zip
           sudo mv sv2v-Linux/sv2v /usr/local/bin/
           rm -rf sv2v.zip sv2v-Linux
 
       - name: Install Verible
+        env:
+          VERIBLE_VERSION: v0.0-4306-g230db676
+          VERIBLE_SHA256: 8d9b868f57b092511e94a9e5706de718fa95bae6a48f8aeb3c297323760d4203
         run: |
-          VERIBLE_URL=$(curl -fsSL \
-            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            https://api.github.com/repos/chipsalliance/verible/releases/latest \
-            | jq -r '.assets[] | select(.name | test("linux-static-x86_64\\.tar\\.gz$")) | .browser_download_url')
-          curl -fsSL "$VERIBLE_URL" -o verible.tar.gz
-          tar -xzf verible.tar.gz
-          sudo mv verible-*/bin/* /usr/local/bin/
-          rm -rf verible*
+          VERIBLE_ARCHIVE="verible-${VERIBLE_VERSION}-linux-static-x86_64.tar.gz"
+          curl -fsSL "https://github.com/chipsalliance/verible/releases/download/${VERIBLE_VERSION}/${VERIBLE_ARCHIVE}" -o "$VERIBLE_ARCHIVE"
+          echo "${VERIBLE_SHA256}  ${VERIBLE_ARCHIVE}" | sha256sum --check
+          tar -xzf "$VERIBLE_ARCHIVE"
+          sudo install -m 0755 "verible-${VERIBLE_VERSION}/bin/verible-verilog-lint" /usr/local/bin/verible-verilog-lint
+          rm -rf "$VERIBLE_ARCHIVE" "verible-${VERIBLE_VERSION}"
 
       - name: Set up uv & Python environment
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
+          python-version: ${{ matrix.python-version }}
 
       - name: Install Python dependencies
-        run: uv sync --locked
+        run: uv sync --locked --python "${{ matrix.python-version }}"
 
       - name: Run Verible style & lint check
         run: verible-verilog-lint rtl/riscv_alu_pkg.sv rtl/riscv_alu.sv
@@ -54,4 +64,4 @@ jobs:
       - name: Run cocotb verification suite
         env:
           WAVES: "0"
-        run: uv run pytest -v -s
+        run: uv run --python "${{ matrix.python-version }}" pytest -v -s
