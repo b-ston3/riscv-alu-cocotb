@@ -1,0 +1,57 @@
+name: RTL Lint, Synthesis & Verification
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Verilator, Yosys & sv2v
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends verilator yosys unzip
+          curl -fsSL https://github.com/zachjs/sv2v/releases/latest/download/sv2v-Linux.zip -o sv2v.zip
+          unzip -q sv2v.zip
+          sudo mv sv2v-Linux/sv2v /usr/local/bin/
+          rm -rf sv2v.zip sv2v-Linux
+
+      - name: Install Verible
+        run: |
+          VERIBLE_URL=$(curl -fsSL \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            https://api.github.com/repos/chipsalliance/verible/releases/latest \
+            | jq -r '.assets[] | select(.name | test("linux-static-x86_64\\.tar\\.gz$")) | .browser_download_url')
+          curl -fsSL "$VERIBLE_URL" -o verible.tar.gz
+          tar -xzf verible.tar.gz
+          sudo mv verible-*/bin/* /usr/local/bin/
+          rm -rf verible*
+
+      - name: Set up uv & Python environment
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      - name: Run Verible style & lint check
+        run: verible-verilog-lint rtl/riscv_alu_pkg.sv rtl/riscv_alu.sv
+
+      - name: Run Yosys synthesis check
+        run: |
+          mkdir -p sim_build
+          sv2v rtl/riscv_alu_pkg.sv rtl/riscv_alu.sv > sim_build/alu_synth.v
+          yosys -p "read_verilog sim_build/alu_synth.v; synth -top riscv_alu; check -assert; stat"
+
+      - name: Run cocotb verification suite
+        env:
+          WAVES: "0"
+        run: uv run pytest -v -s
