@@ -12,13 +12,13 @@ module riscv_alu
     output logic               carry_o,
     output logic               overflow_o
 );
-  localparam int SHAMT_W = $clog2(XLEN);
+  localparam int ShamtW = $clog2(XLEN);
 
-  logic [SHAMT_W-1:0] shamt;  //Shift Amount
-  logic [     XLEN:0] add_ext;  //Extended Addition
-  logic [     XLEN:0] sub_ext;  //Extended Subtraction
+  logic [ShamtW-1:0] shamt;  //Shift Amount
+  logic [    XLEN:0] add_ext;  //Extended Addition
+  logic [    XLEN:0] sub_ext;  //Extended Subtraction
 
-  assign shamt   = b_i[SHAMT_W-1:0];
+  assign shamt   = b_i[ShamtW-1:0];
   assign add_ext = {1'b0, a_i} + {1'b0, b_i};
   assign sub_ext = {1'b0, a_i} - {1'b0, b_i};
 
