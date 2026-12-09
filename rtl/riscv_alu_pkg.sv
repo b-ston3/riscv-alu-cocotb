@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 `timescale 1ns / 1ps
 
 package riscv_alu_pkg;
