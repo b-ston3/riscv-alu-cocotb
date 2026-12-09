@@ -161,6 +161,7 @@ riscv-alu-cocotb/
 ├── .gitignore
 ├── .python-version
 ├── README.md
+├── LICENSE
 ├── pyproject.toml
 ├── rtl/
 │   ├── riscv_alu_pkg.sv
@@ -170,3 +171,7 @@ riscv-alu-cocotb/
 │   └── test_alu.py
 └── uv.lock
 ```
+
+## License
+
+This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.
